@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Protected Video Player</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #1a1a1a;
+            color: #fff;
+            overflow-x: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        .license-indicator {
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+
+        .license-indicator.valid {
+            background: rgba(39, 174, 96, 0.3);
+            color: #2ecc71;
+        }
+
+        .license-indicator.invalid {
+            background: rgba(231, 76, 60, 0.3);
+            color: #e74c3c;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .video-container {
+            position: relative;
+            background: #000;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+        }
+
+        .video-player {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        .video-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 2rem;
+        }
+
+        .activation-prompt {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 2rem;
+            max-width: 400px;
+            width: 100%;
+        }
+
+        .activation-prompt h2 {
+            color: #667eea;
+            margin-bottom: 1rem;
+            font-size: 1.5rem;
+        }
+
+        .activation-prompt p {
+            color: #ccc;
+            margin-bottom: 2rem;
+            line-height: 1.6;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+            text-align: left;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: #fff;
+            font-weight: 500;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 0.75rem;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .form-group input::placeholder {
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        .activation-code-input {
+            font-family: 'Courier New', monospace;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-align: center;
+        }
+
+        .btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 0.75rem 2rem;
+            border-radius: 6px;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s;
+            width: 100%;
+        }
+
+        .btn:hover {
+            background: #5a6fd8;
+            transform: translateY(-2px);
+        }
+
+        .btn:disabled {
+            background: #555;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .video-controls {
+            background: linear-gradient(to top, rgba(0,0,0,0.8), transparent);
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            padding: 1rem;
+            display: none;
+        }
+
+        .video-controls.show {
+            display: block;
+        }
+
+        .controls-row {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .play-btn {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 1.5rem;
+            cursor: pointer;
+            padding: 0.5rem;
+            border-radius: 50%;
+            transition: background-color 0.3s;
+        }
+
+        .play-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .progress-bar {
+            flex: 1;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 2px;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: #667eea;
+            border-radius: 2px;
+            width: 0%;
+            transition: width 0.1s;
+        }
+
+        .time-display {
+            color: white;
+            font-size: 0.875rem;
+            min-width: 100px;
+            text-align: center;
+        }
+
+        .volume-control {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .volume-slider {
+            width: 80px;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 2px;
+            outline: none;
+            cursor: pointer;
+        }
+
+        .alert {
+            padding: 1rem;
+            border-radius: 6px;
+            margin: 1rem 0;
+            text-align: center;
+        }
+
+        .alert.error {
+            background: rgba(231, 76, 60, 0.2);
+            border: 1px solid #e74c3c;
+            color: #e74c3c;
+        }
+
+        .alert.success {
+            background: rgba(39, 174, 96, 0.2);
+            border: 1px solid #27ae60;
+            color: #27ae60;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 1rem 0;
+        }
+
+        .spinner {
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .video-info {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            padding: 1.5rem;
+            margin-top: 2rem;
+        }
+
+        .video-info h3 {
+            color: #667eea;
+            margin-bottom: 1rem;
+        }
+
+        .video-info p {
+            color: #ccc;
+            line-height: 1.6;
+            margin-bottom: 1rem;
+        }
+
+        .video-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: 1rem;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 6px;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .stat-label {
+            font-size: 0.875rem;
+            color: #ccc;
+            margin-top: 0.5rem;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 1rem;
+            }
+            
+            .header {
+                padding: 1rem;
+                flex-direction: column;
+                gap: 1rem;
+            }
+            
+            .controls-row {
+                flex-wrap: wrap;
+                gap: 0.5rem;
+            }
+            
+            .volume-control {
+                order: 1;
+                width: 100%;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <h1>🎬 Protected Video Player</h1>
+        <div class="license-indicator invalid" id="licenseIndicator">
+            License Required
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="video-container">
+            <video 
+                class="video-player" 
+                id="videoPlayer" 
+                poster="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='450' viewBox='0 0 800 450'%3E%3Crect width='800' height='450' fill='%23000'/%3E%3Ctext x='400' y='225' text-anchor='middle' fill='%23667eea' font-size='24' font-family='Arial'%3EProtected Video Content%3C/text%3E%3C/svg%3E"
+                preload="none"
+            >
+                Your browser does not support the video tag.
+            </video>
+
+            <!-- Video Overlay for License Activation -->
+            <div class="video-overlay" id="videoOverlay">
+                <div class="activation-prompt">
+                    <h2>🔐 License Required</h2>
+                    <p>This video content is protected and requires a valid license to view. Please enter your activation code below.</p>
+
+                    <form id="activationForm">
+                        <div class="form-group">
+                            <label for="activationCode">Activation Code</label>
+                            <input 
+                                type="text" 
+                                id="activationCode" 
+                                name="activationCode" 
+                                class="activation-code-input"
+                                placeholder="XXXX-XXXX-XXXX-XXXX"
+                                maxlength="19"
+                                required
+                            >
+                        </div>
+
+                        <button type="submit" class="btn" id="activateBtn">
+                            Unlock Video
+                        </button>
+                    </form>
+
+                    <div class="loading" id="loading">
+                        <div class="spinner"></div>
+                        <div>Validating license...</div>
+                    </div>
+
+                    <div class="alert error" id="errorAlert" style="display: none;"></div>
+                    <div class="alert success" id="successAlert" style="display: none;"></div>
+                </div>
+            </div>
+
+            <!-- Custom Video Controls -->
+            <div class="video-controls" id="videoControls">
+                <div class="controls-row">
+                    <button class="play-btn" id="playBtn">▶️</button>
+                    
+                    <div class="progress-bar" id="progressBar">
+                        <div class="progress-fill" id="progressFill"></div>
+                    </div>
+                    
+                    <div class="time-display" id="timeDisplay">
+                        00:00 / 00:00
+                    </div>
+                    
+                    <div class="volume-control">
+                        <span>🔊</span>
+                        <input type="range" class="volume-slider" id="volumeSlider" min="0" max="100" value="100">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Video Information -->
+        <div class="video-info" id="videoInfo" style="display: none;">
+            <h3>Premium Video Content</h3>
+            <p>You now have access to this protected video content. This high-quality video includes advanced features and premium content available only to licensed users.</p>
+            
+            <div class="video-stats">
+                <div class="stat-item">
+                    <div class="stat-value" id="viewCount">1,234</div>
+                    <div class="stat-label">Total Views</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="duration">--:--</div>
+                    <div class="stat-label">Duration</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="quality">1080p</div>
+                    <div class="stat-label">Quality</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="licenseStatus">Active</div>
+                    <div class="stat-label">License</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class ProtectedVideoPlayer {
+            constructor() {
+                this.videoPlayer = document.getElementById('videoPlayer');
+                this.videoOverlay = document.getElementById('videoOverlay');
+                this.videoControls = document.getElementById('videoControls');
+                this.isLicenseValid = false;
+                this.isPlaying = false;
+                
+                this.initializeLicenseClient();
+                this.setupEventHandlers();
+                this.checkInitialLicense();
+            }
+
+            initializeLicenseClient() {
+                // Simulate license client
+                this.licenseClient = {
+                    validateLicense: async (activationCode) => {
+                        await this.delay(2000);
+                        const validCodes = ['VIDEO-1234-5678-9ABC', 'MEDIA-ABCD-EFGH-IJKL'];
+                        return validCodes.includes(activationCode);
+                    },
+                    
+                    checkLocalLicense: async () => {
+                        const cachedLicense = localStorage.getItem('video_license_cache');
+                        if (cachedLicense) {
+                            const license = JSON.parse(cachedLicense);
+                            const now = new Date().getTime();
+                            return license.expiresAt > now;
+                        }
+                        return false;
+                    },
+                    
+                    cacheLicense: (activationCode) => {
+                        const license = {
+                            code: activationCode,
+                            activatedAt: new Date().getTime(),
+                            expiresAt: new Date().getTime() + (7 * 24 * 60 * 60 * 1000) // 7 days
+                        };
+                        localStorage.setItem('video_license_cache', JSON.stringify(license));
+                    }
+                };
+            }
+
+            setupEventHandlers() {
+                // Format activation code input
+                document.getElementById('activationCode').addEventListener('input', (e) => {
+                    let value = e.target.value.replace(/[^A-Z0-9]/g, '');
+                    let formattedValue = value.match(/.{1,4}/g)?.join('-') || value;
+                    
+                    if (formattedValue.length > 19) {
+                        formattedValue = formattedValue.substring(0, 19);
+                    }
+                    
+                    e.target.value = formattedValue;
+                });
+
+                // Handle activation form submission
+                document.getElementById('activationForm').addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    this.validateLicense();
+                });
+
+                // Video player event handlers
+                this.videoPlayer.addEventListener('loadedmetadata', () => {
+                    this.updateDuration();
+                });
+
+                this.videoPlayer.addEventListener('timeupdate', () => {
+                    this.updateProgress();
+                });
+
+                this.videoPlayer.addEventListener('ended', () => {
+                    this.handleVideoEnd();
+                });
+
+                // Custom controls
+                document.getElementById('playBtn').addEventListener('click', () => {
+                    this.togglePlay();
+                });
+
+                document.getElementById('progressBar').addEventListener('click', (e) => {
+                    this.seekVideo(e);
+                });
+
+                document.getElementById('volumeSlider').addEventListener('input', (e) => {
+                    this.setVolume(e.target.value);
+                });
+
+                // Show/hide controls on hover
+                this.videoPlayer.addEventListener('mouseenter', () => {
+                    if (this.isLicenseValid) {
+                        this.videoControls.classList.add('show');
+                    }
+                });
+
+                this.videoPlayer.addEventListener('mouseleave', () => {
+                    this.videoControls.classList.remove('show');
+                });
+
+                // Prevent right-click context menu on video
+                this.videoPlayer.addEventListener('contextmenu', (e) => {
+                    e.preventDefault();
+                });
+
+                // Prevent video download
+                this.videoPlayer.addEventListener('loadstart', () => {
+                    this.videoPlayer.setAttribute('controlsList', 'nodownload');
+                });
+            }
+
+            async checkInitialLicense() {
+                try {
+                    const hasValidCache = await this.licenseClient.checkLocalLicense();
+                    
+                    if (hasValidCache) {
+                        this.isLicenseValid = true;
+                        this.unlockVideo();
+                    }
+                } catch (error) {
+                    console.error('Initial license check failed:', error);
+                }
+            }
+
+            async validateLicense() {
+                const activationCode = document.getElementById('activationCode').value;
+                const activateBtn = document.getElementById('activateBtn');
+                const loading = document.getElementById('loading');
+
+                if (!activationCode || activationCode.length < 19) {
+                    this.showError('Please enter a valid activation code');
+                    return;
+                }
+
+                activateBtn.disabled = true;
+                loading.style.display = 'block';
+                this.hideAlerts();
+
+                try {
+                    const isValid = await this.licenseClient.validateLicense(activationCode);
+
+                    if (isValid) {
+                        this.licenseClient.cacheLicense(activationCode);
+                        this.isLicenseValid = true;
+                        this.showSuccess('License activated successfully!');
+                        
+                        setTimeout(() => {
+                            this.unlockVideo();
+                        }, 1500);
+                    } else {
+                        this.showError('Invalid activation code. Please check your code and try again.');
+                    }
+                } catch (error) {
+                    this.showError('License validation failed: ' + error.message);
+                } finally {
+                    activateBtn.disabled = false;
+                    loading.style.display = 'none';
+                }
+            }
+
+            unlockVideo() {
+                // Hide overlay and show video
+                this.videoOverlay.style.display = 'none';
+                
+                // Update license indicator
+                const indicator = document.getElementById('licenseIndicator');
+                indicator.textContent = 'License Valid';
+                indicator.className = 'license-indicator valid';
+                
+                // Load protected video content
+                this.loadProtectedVideo();
+                
+                // Show video info
+                document.getElementById('videoInfo').style.display = 'block';
+                
+                // Start usage tracking
+                this.startUsageTracking();
+            }
+
+            loadProtectedVideo() {
+                // In a real implementation, this would load the actual protected video
+                // For demo purposes, we'll use a sample video URL
+                const videoUrl = 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4';
+                
+                this.videoPlayer.src = videoUrl;
+                this.videoPlayer.load();
+                
+                // Enable custom controls
+                this.videoPlayer.addEventListener('loadeddata', () => {
+                    this.videoControls.style.display = 'block';
+                });
+            }
+
+            togglePlay() {
+                if (this.videoPlayer.paused) {
+                    this.videoPlayer.play();
+                    document.getElementById('playBtn').textContent = '⏸️';
+                    this.isPlaying = true;
+                } else {
+                    this.videoPlayer.pause();
+                    document.getElementById('playBtn').textContent = '▶️';
+                    this.isPlaying = false;
+                }
+            }
+
+            updateProgress() {
+                const progress = (this.videoPlayer.currentTime / this.videoPlayer.duration) * 100;
+                document.getElementById('progressFill').style.width = progress + '%';
+                
+                const currentTime = this.formatTime(this.videoPlayer.currentTime);
+                const duration = this.formatTime(this.videoPlayer.duration);
+                document.getElementById('timeDisplay').textContent = `${currentTime} / ${duration}`;
+            }
+
+            updateDuration() {
+                const duration = this.formatTime(this.videoPlayer.duration);
+                document.getElementById('duration').textContent = duration;
+            }
+
+            seekVideo(e) {
+                const progressBar = document.getElementById('progressBar');
+                const clickX = e.offsetX;
+                const width = progressBar.offsetWidth;
+                const duration = this.videoPlayer.duration;
+                
+                this.videoPlayer.currentTime = (clickX / width) * duration;
+            }
+
+            setVolume(value) {
+                this.videoPlayer.volume = value / 100;
+            }
+
+            handleVideoEnd() {
+                document.getElementById('playBtn').textContent = '▶️';
+                this.isPlaying = false;
+                this.reportUsage('video_completed');
+            }
+
+            startUsageTracking() {
+                this.reportUsage('video_unlocked');
+                
+                // Track playback events
+                this.videoPlayer.addEventListener('play', () => {
+                    this.reportUsage('playback_started');
+                });
+                
+                this.videoPlayer.addEventListener('pause', () => {
+                    this.reportUsage('playback_paused');
+                });
+            }
+
+            reportUsage(event) {
+                // In a real implementation, this would send usage data to the server
+                console.log('Usage event:', event, {
+                    timestamp: new Date().toISOString(),
+                    currentTime: this.videoPlayer.currentTime,
+                    duration: this.videoPlayer.duration
+                });
+            }
+
+            formatTime(seconds) {
+                if (isNaN(seconds)) return '00:00';
+                
+                const minutes = Math.floor(seconds / 60);
+                const remainingSeconds = Math.floor(seconds % 60);
+                
+                return `${minutes.toString().padStart(2, '0')}:${remainingSeconds.toString().padStart(2, '0')}`;
+            }
+
+            showError(message) {
+                const errorAlert = document.getElementById('errorAlert');
+                errorAlert.textContent = message;
+                errorAlert.style.display = 'block';
+                
+                document.getElementById('successAlert').style.display = 'none';
+            }
+
+            showSuccess(message) {
+                const successAlert = document.getElementById('successAlert');
+                successAlert.textContent = message;
+                successAlert.style.display = 'block';
+                
+                document.getElementById('errorAlert').style.display = 'none';
+            }
+
+            hideAlerts() {
+                document.getElementById('errorAlert').style.display = 'none';
+                document.getElementById('successAlert').style.display = 'none';
+            }
+
+            delay(ms) {
+                return new Promise(resolve => setTimeout(resolve, ms));
+            }
+        }
+
+        // Initialize the protected video player
+        document.addEventListener('DOMContentLoaded', () => {
+            new ProtectedVideoPlayer();
+        });
+    </script>
+</body>
+</html>

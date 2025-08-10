@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>License Monitoring Dashboard Demo</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+        
+        .demo-header {
+            background: #007bff;
+            color: white;
+            padding: 1rem;
+            text-align: center;
+        }
+        
+        .demo-info {
+            background: #f8f9fa;
+            padding: 1rem;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        
+        .demo-info h3 {
+            margin-top: 0;
+        }
+        
+        .demo-info ul {
+            margin-bottom: 0;
+        }
+        
+        #monitoring-container {
+            min-height: calc(100vh - 120px);
+        }
+        
+        .loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 200px;
+            font-size: 1.2rem;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="demo-header">
+        <h1>License Monitoring Dashboard Demo</h1>
+        <p>Real-time monitoring and analytics for license management</p>
+    </div>
+    
+    <div class="demo-info">
+        <h3>Features Demonstrated:</h3>
+        <ul>
+            <li><strong>License Usage Statistics:</strong> Total, active, expired, and revoked licenses</li>
+            <li><strong>Real-time Monitoring:</strong> Live updates for license activations and validations</li>
+            <li><strong>Security Alerts:</strong> Detection of suspicious activities like multiple device usage</li>
+            <li><strong>Activity Timeline:</strong> Recent activation history with device information</li>
+            <li><strong>Analytics Charts:</strong> Visual representation of activation trends</li>
+        </ul>
+    </div>
+    
+    <div id="monitoring-container">
+        <div class="loading">Loading monitoring dashboard...</div>
+    </div>
+
+    <script>
+        // Mock implementation for demo purposes
+        class MockAnalyticsService {
+            constructor(baseUrl) {
+                this.baseUrl = baseUrl;
+            }
+            
+            async getLicenseStats() {
+                // Simulate API delay
+                await new Promise(resolve => setTimeout(resolve, 500));
+                
+                return {
+                    totalLicenses: 1247,
+                    activeLicenses: 1089,
+                    expiredLicenses: 134,
+                    revokedLicenses: 24,
+                    activationsToday: 47,
+                    activationsThisWeek: 312,
+                    activationsThisMonth: 1156
+                };
+            }
+            
+            async getRecentActivations(limit = 50) {
+                await new Promise(resolve => setTimeout(resolve, 300));
+                
+                const activities = [];
+                const products = ['Premium Document Suite', 'Media Player Pro', 'Business Application', 'Creative Tools'];
+                const statuses = ['active', 'active', 'active', 'expired'];
+                
+                for (let i = 0; i < Math.min(limit, 15); i++) {
+                    const now = new Date();
+                    const activatedAt = new Date(now.getTime() - (i * 3600000) - Math.random() * 86400000);
+                    
+                    activities.push({
+                        id: `license-${i + 1}`,
+                        activationCodeId: `code-${i + 1}`,
+                        deviceFingerprint: this.generateDeviceFingerprint(),
+                        activatedAt: activatedAt,
+                        productName: products[Math.floor(Math.random() * products.length)],
+                        status: statuses[Math.floor(Math.random() * statuses.length)],
+                        isRecentActivity: i < 3
+                    });
+                }
+                
+                return activities;
+            }
+            
+            async getSuspiciousActivities() {
+                await new Promise(resolve => setTimeout(resolve, 400));
+                
+                const activities = [];
+                const now = new Date();
+                
+                if (Math.random() > 0.3) {
+                    activities.push({
+                        type: 'multiple_devices',
+                        description: 'Activation code PROD-2024-ABCD used on 4 different devices for product Premium Document Suite',
+                        severity: 'high',
+                        timestamp: new Date(now.getTime() - 1800000), // 30 minutes ago
+                        details: {
+                            activationCode: 'PROD-2024-ABCD',
+                            deviceCount: 4,
+                            productName: 'Premium Document Suite'
+                        }
+                    });
+                }
+                
+                if (Math.random() > 0.5) {
+                    activities.push({
+                        type: 'rapid_activations',
+                        description: '8 activations from same device within 1 hour',
+                        severity: 'medium',
+                        timestamp: new Date(now.getTime() - 3600000), // 1 hour ago
+                        details: {
+                            deviceFingerprint: this.generateDeviceFingerprint(),
+                            activationCount: 8,
+                            timeSpan: '1 hour'
+                        }
+                    });
+                }
+                
+                return activities;
+            }
+            
+            async getTimeSeriesData(days = 30) {
+                await new Promise(resolve => setTimeout(resolve, 600));
+                
+                const data = [];
+                const now = new Date();
+                
+                for (let i = 6; i >= 0; i--) {
+                    const date = new Date(now.getTime() - (i * 86400000));
+                    data.push({
+                        date: date.toISOString().split('T')[0],
+                        activations: Math.floor(Math.random() * 50) + 10,
+                        validations: Math.floor(Math.random() * 100) + 20
+                    });
+                }
+                
+                return data;
+            }
+            
+            generateDeviceFingerprint() {
+                const chars = '0123456789abcdef';
+                let result = '';
+                for (let i = 0; i < 32; i++) {
+                    result += chars.charAt(Math.floor(Math.random() * chars.length));
+                }
+                return result;
+            }
+        }
+        
+        // Simple monitoring dashboard implementation for demo
+        class DemoMonitoringDashboard {
+            constructor(analyticsService) {
+                this.analyticsService = analyticsService;
+                this.refreshInterval = null;
+            }
+            
+            async render(container) {
+                container.innerHTML = `
+                    <div style="padding: 1rem; max-width: 1200px; margin: 0 auto;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; padding-bottom: 1rem; border-bottom: 1px solid #e0e0e0;">
+                            <h2 style="margin: 0; color: #333;">License Monitoring & Analytics</h2>
+                            <div style="display: flex; align-items: center; gap: 1rem;">
+                                <button id="refresh-btn" style="padding: 0.5rem 1rem; background: #6c757d; color: white; border: none; border-radius: 4px; cursor: pointer;">Refresh</button>
+                                <span id="last-updated" style="font-size: 0.9rem; color: #666;"></span>
+                            </div>
+                        </div>
+                        
+                        <div style="margin-bottom: 2rem;">
+                            <h3 style="margin-bottom: 1rem; color: #333;">License Usage Statistics</h3>
+                            <div id="stats-cards" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1rem;">
+                                <div style="text-align: center; padding: 2rem; color: #666;">Loading statistics...</div>
+                            </div>
+                        </div>
+
+                        <div style="margin-bottom: 2rem;">
+                            <h3 style="margin-bottom: 1rem; color: #333;">Activation Trends (Last 7 Days)</h3>
+                            <div id="time-series-chart" style="background: white; border: 1px solid #e0e0e0; border-radius: 8px; padding: 1rem; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                                <div style="text-align: center; padding: 2rem; color: #666;">Loading chart...</div>
+                            </div>
+                        </div>
+
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem;">
+                            <div>
+                                <h3 style="margin-bottom: 1rem; color: #333;">Recent Activations</h3>
+                                <div id="recent-activities" style="background: white; border: 1px solid #e0e0e0; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                                    <div style="text-align: center; padding: 2rem; color: #666;">Loading activities...</div>
+                                </div>
+                            </div>
+                            
+                            <div>
+                                <h3 style="margin-bottom: 1rem; color: #333;">Security Alerts</h3>
+                                <div id="suspicious-activities" style="background: white; border: 1px solid #e0e0e0; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                                    <div style="text-align: center; padding: 2rem; color: #666;">Loading alerts...</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                
+                // Setup refresh button
+                document.getElementById('refresh-btn').addEventListener('click', () => {
+                    this.loadDashboardData();
+                });
+                
+                // Load initial data
+                await this.loadDashboardData();
+                
+                // Start auto-refresh
+                this.refreshInterval = setInterval(() => {
+                    this.loadDashboardData();
+                }, 30000);
+            }
+            
+            async loadDashboardData() {
+                try {
+                    const [stats, recentActivations, suspiciousActivities, timeSeriesData] = await Promise.all([
+                        this.analyticsService.getLicenseStats(),
+                        this.analyticsService.getRecentActivations(10),
+                        this.analyticsService.getSuspiciousActivities(),
+                        this.analyticsService.getTimeSeriesData(7)
+                    ]);
+
+                    this.renderStats(stats);
+                    this.renderTimeSeriesChart(timeSeriesData);
+                    this.renderRecentActivities(recentActivations);
+                    this.renderSuspiciousActivities(suspiciousActivities);
+                    this.updateLastUpdatedTime();
+                } catch (error) {
+                    console.error('Error loading dashboard data:', error);
+                }
+            }
+            
+            renderStats(stats) {
+                const statsContainer = document.getElementById('stats-cards');
+                if (!statsContainer) return;
+
+                statsContainer.innerHTML = `
+                    <div style="background: white; border: 1px solid #e0e0e0; border-left: 4px solid #333; border-radius: 8px; padding: 1rem; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                        <div style="font-size: 2rem; font-weight: bold; color: #333; margin-bottom: 0.5rem;">${stats.totalLicenses}</div>
+                        <div style="font-size: 0.9rem; color: #666;">Total Licenses</div>
+                    </div>
+                    <div style="background: white; border: 1px solid #e0e0e0; border-left: 4px solid #28a745; border-radius: 8px; padding: 1rem; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                        <div style="font-size: 2rem; font-weight: bold; color: #333; margin-bottom: 0.5rem;">${stats.activeLicenses}</div>
+                        <div style="font-size: 0.9rem; color: #666;">Active Licenses</div>
+                    </div>
+                    <div style="background: white; border: 1px solid #e0e0e0; border-left: 4px solid #ffc107; border-radius: 8px; padding: 1rem; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                        <div style="font-size: 2rem; font-weight: bold; color: #333; margin-bottom: 0.5rem;">${stats.expiredLicenses}</div>
+                        <div style="font-size: 0.9rem; color: #666;">Expired Licenses</div>
+                    </div>
+                    <div style="background: white; border: 1px solid #e0e0e0; border-left: 4px solid #dc3545; border-radius: 8px; padding: 1rem; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                        <div style="font-size: 2rem; font-weight: bold; color: #333; margin-bottom: 0.5rem;">${stats.revokedLicenses}</div>
+                        <div style="font-size: 0.9rem; color: #666;">Revoked Licenses</div>
+                    </div>
+                    <div style="background: white; border: 1px solid #e0e0e0; border-left: 4px solid #007bff; border-radius: 8px; padding: 1rem; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                        <div style="font-size: 2rem; font-weight: bold; color: #333; margin-bottom: 0.5rem;">${stats.activationsToday}</div>
+                        <div style="font-size: 0.9rem; color: #666;">Today's Activations</div>
+                    </div>
+                    <div style="background: white; border: 1px solid #e0e0e0; border-left: 4px solid #6f42c1; border-radius: 8px; padding: 1rem; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                        <div style="font-size: 2rem; font-weight: bold; color: #333; margin-bottom: 0.5rem;">${stats.activationsThisWeek}</div>
+                        <div style="font-size: 0.9rem; color: #666;">This Week</div>
+                    </div>
+                `;
+            }
+            
+            renderTimeSeriesChart(data) {
+                const chartContainer = document.getElementById('time-series-chart');
+                if (!chartContainer) return;
+
+                const maxActivations = Math.max(...data.map(d => d.activations));
+                const maxValidations = Math.max(...data.map(d => d.validations));
+                const maxValue = Math.max(maxActivations, maxValidations);
+
+                let chartHtml = '<div style="position: relative; display: flex; align-items: end; height: 200px; gap: 1rem; padding: 1rem 0;">';
+                chartHtml += '<div style="position: absolute; top: 1rem; right: 1rem; display: flex; gap: 1rem; font-size: 0.9rem;"><span style="color: #007bff;">■ Activations</span><span style="color: #28a745;">■ Validations</span></div>';
+                
+                for (const point of data) {
+                    const activationHeight = maxValue > 0 ? (point.activations / maxValue) * 100 : 0;
+                    const validationHeight = maxValue > 0 ? (point.validations / maxValue) * 100 : 0;
+                    
+                    chartHtml += `
+                        <div style="flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%;">
+                            <div style="flex: 1; display: flex; align-items: end; gap: 2px; width: 100%; justify-content: center;">
+                                <div style="width: 12px; min-height: 2px; background-color: #007bff; border-radius: 2px 2px 0 0; height: ${activationHeight}%;" title="Activations: ${point.activations}"></div>
+                                <div style="width: 12px; min-height: 2px; background-color: #28a745; border-radius: 2px 2px 0 0; height: ${validationHeight}%;" title="Validations: ${point.validations}"></div>
+                            </div>
+                            <div style="font-size: 0.8rem; color: #666; margin-top: 0.5rem;">${new Date(point.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</div>
+                        </div>
+                    `;
+                }
+                
+                chartHtml += '</div>';
+                chartContainer.innerHTML = chartHtml;
+            }
+            
+            renderRecentActivities(activities) {
+                const activitiesContainer = document.getElementById('recent-activities');
+                if (!activitiesContainer) return;
+
+                if (activities.length === 0) {
+                    activitiesContainer.innerHTML = '<div style="text-align: center; padding: 2rem; color: #666; font-style: italic;">No recent activations</div>';
+                    return;
+                }
+
+                let activitiesHtml = '<div>';
+                activitiesHtml += `
+                    <div style="display: grid; grid-template-columns: 1fr 2fr 1fr; gap: 1rem; padding: 1rem; background: #f8f9fa; font-weight: bold; color: #333; border-bottom: 1px solid #e0e0e0;">
+                        <div>Time</div>
+                        <div>Product</div>
+                        <div>Status</div>
+                    </div>
+                `;
+
+                for (const activity of activities.slice(0, 8)) {
+                    const timeAgo = this.getTimeAgo(activity.activatedAt);
+                    const isRecent = activity.isRecentActivity ? 'background: #f8f9ff; border-left: 3px solid #007bff;' : '';
+                    
+                    activitiesHtml += `
+                        <div style="display: grid; grid-template-columns: 1fr 2fr 1fr; gap: 1rem; padding: 1rem; border-bottom: 1px solid #f0f0f0; align-items: center; ${isRecent}">
+                            <div style="font-size: 0.9rem;" title="${activity.activatedAt.toLocaleString()}">
+                                ${timeAgo}
+                                ${activity.isRecentActivity ? '<span style="background: #007bff; color: white; font-size: 0.7rem; padding: 2px 6px; border-radius: 10px; margin-left: 0.5rem;">New</span>' : ''}
+                            </div>
+                            <div style="font-size: 0.9rem;">${activity.productName}</div>
+                            <div>
+                                <span style="padding: 4px 8px; border-radius: 4px; font-size: 0.8rem; font-weight: bold; background: ${activity.status === 'active' ? '#d4edda; color: #155724' : '#fff3cd; color: #856404'};">${activity.status}</span>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                activitiesHtml += '</div>';
+                activitiesContainer.innerHTML = activitiesHtml;
+            }
+            
+            renderSuspiciousActivities(activities) {
+                const alertsContainer = document.getElementById('suspicious-activities');
+                if (!alertsContainer) return;
+
+                if (activities.length === 0) {
+                    alertsContainer.innerHTML = '<div style="text-align: center; padding: 2rem; color: #666; font-style: italic;">No suspicious activities detected</div>';
+                    return;
+                }
+
+                let alertsHtml = '<div>';
+                
+                for (const activity of activities) {
+                    const timeAgo = this.getTimeAgo(activity.timestamp);
+                    const severityColor = activity.severity === 'high' ? '#dc3545' : activity.severity === 'medium' ? '#ffc107' : '#28a745';
+                    const bgColor = activity.severity === 'high' ? '#fdf2f2' : activity.severity === 'medium' ? '#fffdf2' : '#f2fdf4';
+                    
+                    alertsHtml += `
+                        <div style="padding: 1rem; border-bottom: 1px solid #f0f0f0; border-left: 4px solid ${severityColor}; background: ${bgColor};">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                                <span style="font-weight: bold; color: #333;">${this.getActivityTypeLabel(activity.type)}</span>
+                                <div style="display: flex; align-items: center; gap: 1rem;">
+                                    <span style="padding: 2px 8px; border-radius: 4px; font-size: 0.8rem; font-weight: bold; background: ${severityColor}; color: white;">${activity.severity.toUpperCase()}</span>
+                                    <span style="font-size: 0.9rem; color: #666;">${timeAgo}</span>
+                                </div>
+                            </div>
+                            <div style="color: #333; margin-bottom: 0.5rem;">${activity.description}</div>
+                        </div>
+                    `;
+                }
+
+                alertsHtml += '</div>';
+                alertsContainer.innerHTML = alertsHtml;
+            }
+            
+            getTimeAgo(date) {
+                const now = new Date();
+                const diffMs = now.getTime() - date.getTime();
+                const diffMins = Math.floor(diffMs / (1000 * 60));
+                const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
+                const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+
+                if (diffMins < 1) return 'Just now';
+                if (diffMins < 60) return `${diffMins}m ago`;
+                if (diffHours < 24) return `${diffHours}h ago`;
+                return `${diffDays}d ago`;
+            }
+            
+            getActivityTypeLabel(type) {
+                const labels = {
+                    'multiple_devices': 'Multiple Devices',
+                    'rapid_activations': 'Rapid Activations',
+                    'expired_code_usage': 'Expired Code Usage',
+                    'unusual_pattern': 'Unusual Pattern'
+                };
+                return labels[type] || type;
+            }
+            
+            updateLastUpdatedTime() {
+                const lastUpdatedElement = document.getElementById('last-updated');
+                if (lastUpdatedElement) {
+                    lastUpdatedElement.textContent = `Last updated: ${new Date().toLocaleTimeString()}`;
+                }
+            }
+            
+            destroy() {
+                if (this.refreshInterval) {
+                    clearInterval(this.refreshInterval);
+                }
+            }
+        }
+        
+        // Initialize demo
+        document.addEventListener('DOMContentLoaded', async () => {
+            const container = document.getElementById('monitoring-container');
+            const analyticsService = new MockAnalyticsService('http://localhost:3000');
+            const dashboard = new DemoMonitoringDashboard(analyticsService);
+            
+            try {
+                await dashboard.render(container);
+            } catch (error) {
+                console.error('Failed to initialize monitoring dashboard:', error);
+                container.innerHTML = '<div style="text-align: center; padding: 2rem; color: #dc3545;">Failed to load monitoring dashboard</div>';
+            }
+        });
+    </script>
+</body>
+</html>

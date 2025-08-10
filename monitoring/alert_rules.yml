@@ -1,0 +1,83 @@
+# Alert rules for Content Licensing System
+groups:
+  - name: license_system_alerts
+    rules:
+      # High error rate
+      - alert: HighErrorRate
+        expr: rate(http_requests_total{status=~"5.."}[5m]) > 0.1
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "High error rate detected"
+          description: "Error rate is {{ $value }} errors per second"
+          
+      # Database connection issues
+      - alert: DatabaseDown
+        expr: up{job="postgres"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Database is down"
+          description: "PostgreSQL database is not responding"
+          
+      # Redis connection issues
+      - alert: RedisDown
+        expr: up{job="redis"} == 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Redis is down"
+          description: "Redis cache is not responding"
+          
+      # High memory usage
+      - alert: HighMemoryUsage
+        expr: (node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes) / node_memory_MemTotal_bytes > 0.9
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High memory usage"
+          description: "Memory usage is above 90%"
+          
+      # High CPU usage
+      - alert: HighCPUUsage
+        expr: 100 - (avg by(instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 80
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High CPU usage"
+          description: "CPU usage is above 80%"
+          
+      # License server down
+      - alert: LicenseServerDown
+        expr: up{job="license-server"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "License server is down"
+          description: "License server is not responding"
+          
+      # Suspicious license activation patterns
+      - alert: SuspiciousActivationPattern
+        expr: rate(license_activations_total[5m]) > 10
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Suspicious license activation pattern"
+          description: "High rate of license activations detected: {{ $value }} per second"
+          
+      # Failed license validations
+      - alert: HighLicenseValidationFailures
+        expr: rate(license_validation_failures_total[5m]) > 5
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High license validation failure rate"
+          description: "License validation failure rate: {{ $value }} per second"

@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Protected Web Application</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f7fa;
+            color: #333;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 1rem 2rem;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .header h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        .license-status {
+            float: right;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+
+        .license-status.valid {
+            background: rgba(39, 174, 96, 0.2);
+            color: #27ae60;
+        }
+
+        .license-status.invalid {
+            background: rgba(231, 76, 60, 0.2);
+            color: #e74c3c;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .activation-form {
+            background: white;
+            border-radius: 10px;
+            padding: 2rem;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            max-width: 500px;
+            margin: 2rem auto;
+        }
+
+        .activation-form h2 {
+            color: #667eea;
+            margin-bottom: 1rem;
+        }
+
+        .activation-form p {
+            color: #666;
+            margin-bottom: 2rem;
+            line-height: 1.6;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+            text-align: left;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: #555;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 0.75rem;
+            border: 2px solid #e1e5e9;
+            border-radius: 6px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .activation-code-input {
+            font-family: 'Courier New', monospace;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-align: center;
+        }
+
+        .btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 0.75rem 2rem;
+            border-radius: 6px;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        .btn:hover {
+            background: #5a6fd8;
+        }
+
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .protected-content {
+            display: none;
+        }
+
+        .content-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            margin-top: 2rem;
+        }
+
+        .content-card {
+            background: white;
+            border-radius: 10px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s;
+        }
+
+        .content-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .content-card h3 {
+            color: #667eea;
+            margin-bottom: 1rem;
+        }
+
+        .content-card p {
+            color: #666;
+            line-height: 1.6;
+            margin-bottom: 1rem;
+        }
+
+        .feature-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .feature-list li {
+            padding: 0.5rem 0;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            align-items: center;
+        }
+
+        .feature-list li:last-child {
+            border-bottom: none;
+        }
+
+        .feature-list li::before {
+            content: '✓';
+            color: #27ae60;
+            font-weight: bold;
+            margin-right: 0.5rem;
+        }
+
+        .alert {
+            padding: 1rem;
+            border-radius: 6px;
+            margin: 1rem 0;
+        }
+
+        .alert.error {
+            background: #fdf2f2;
+            border: 1px solid #fecaca;
+            color: #e74c3c;
+        }
+
+        .alert.success {
+            background: #f0f9f4;
+            border: 1px solid #a7f3d0;
+            color: #27ae60;
+        }
+
+        .alert.warning {
+            background: #fffbeb;
+            border: 1px solid #fed7aa;
+            color: #f59e0b;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 1rem 0;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .footer {
+            background: #2c3e50;
+            color: white;
+            text-align: center;
+            padding: 2rem;
+            margin-top: 4rem;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 1rem;
+            }
+            
+            .header {
+                padding: 1rem;
+            }
+            
+            .license-status {
+                float: none;
+                display: block;
+                margin-top: 0.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <h1>🔐 Protected Web Application</h1>
+        <div class="license-status invalid" id="licenseStatus">
+            License Required
+        </div>
+    </header>
+
+    <div class="container">
+        <!-- Activation Form (shown when license is not valid) -->
+        <div class="activation-form" id="activationForm">
+            <h2>License Activation Required</h2>
+            <p>This application requires a valid license to access protected content. Please enter your activation code below.</p>
+
+            <form id="licenseForm">
+                <div class="form-group">
+                    <label for="activationCode">Activation Code</label>
+                    <input 
+                        type="text" 
+                        id="activationCode" 
+                        name="activationCode" 
+                        class="activation-code-input"
+                        placeholder="XXXX-XXXX-XXXX-XXXX"
+                        maxlength="19"
+                        required
+                    >
+                </div>
+
+                <button type="submit" class="btn" id="activateBtn">
+                    Activate License
+                </button>
+            </form>
+
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <div>Validating license...</div>
+            </div>
+
+            <div class="alert error" id="errorAlert" style="display: none;"></div>
+            <div class="alert success" id="successAlert" style="display: none;"></div>
+        </div>
+
+        <!-- Protected Content (shown when license is valid) -->
+        <div class="protected-content" id="protectedContent">
+            <div class="alert success">
+                <strong>Welcome!</strong> Your license is valid and you have access to all protected features.
+            </div>
+
+            <div class="content-grid">
+                <div class="content-card">
+                    <h3>📊 Analytics Dashboard</h3>
+                    <p>Access comprehensive analytics and reporting tools to track your business metrics.</p>
+                    <ul class="feature-list">
+                        <li>Real-time data visualization</li>
+                        <li>Custom report generation</li>
+                        <li>Export to multiple formats</li>
+                        <li>Advanced filtering options</li>
+                    </ul>
+                </div>
+
+                <div class="content-card">
+                    <h3>🛠️ Advanced Tools</h3>
+                    <p>Utilize powerful tools and features available only to licensed users.</p>
+                    <ul class="feature-list">
+                        <li>Batch processing capabilities</li>
+                        <li>API access and integrations</li>
+                        <li>Custom workflow automation</li>
+                        <li>Priority customer support</li>
+                    </ul>
+                </div>
+
+                <div class="content-card">
+                    <h3>📁 Premium Content</h3>
+                    <p>Access exclusive content, templates, and resources for your projects.</p>
+                    <ul class="feature-list">
+                        <li>Premium template library</li>
+                        <li>Exclusive video tutorials</li>
+                        <li>Advanced documentation</li>
+                        <li>Community forum access</li>
+                    </ul>
+                </div>
+
+                <div class="content-card">
+                    <h3>🔒 Security Features</h3>
+                    <p>Enhanced security features to protect your data and maintain compliance.</p>
+                    <ul class="feature-list">
+                        <li>End-to-end encryption</li>
+                        <li>Audit trail logging</li>
+                        <li>Role-based access control</li>
+                        <li>Compliance reporting</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <p>&copy; 2024 Protected Web Application. All rights reserved.</p>
+    </footer>
+
+    <script>
+        class ProtectedWebApp {
+            constructor() {
+                this.licenseClient = null;
+                this.isLicenseValid = false;
+                this.validationInterval = null;
+                
+                this.initializeLicenseClient();
+                this.setupEventHandlers();
+                this.checkInitialLicense();
+            }
+
+            initializeLicenseClient() {
+                // In a real implementation, this would use the actual license client library
+                this.licenseClient = {
+                    validateLicense: async (activationCode) => {
+                        // Simulate API call
+                        await this.delay(2000);
+                        
+                        // Simple validation for demo (in real app, this would call the server)
+                        const validCodes = ['DEMO-1234-5678-9ABC', 'TEST-ABCD-EFGH-IJKL'];
+                        return validCodes.includes(activationCode);
+                    },
+                    
+                    checkLocalLicense: async () => {
+                        // Check localStorage for cached license
+                        const cachedLicense = localStorage.getItem('license_cache');
+                        if (cachedLicense) {
+                            const license = JSON.parse(cachedLicense);
+                            const now = new Date().getTime();
+                            return license.expiresAt > now;
+                        }
+                        return false;
+                    },
+                    
+                    cacheLicense: (activationCode) => {
+                        const license = {
+                            code: activationCode,
+                            activatedAt: new Date().getTime(),
+                            expiresAt: new Date().getTime() + (24 * 60 * 60 * 1000) // 24 hours
+                        };
+                        localStorage.setItem('license_cache', JSON.stringify(license));
+                    }
+                };
+            }
+
+            setupEventHandlers() {
+                // Format activation code input
+                document.getElementById('activationCode').addEventListener('input', (e) => {
+                    let value = e.target.value.replace(/[^A-Z0-9]/g, '');
+                    let formattedValue = value.match(/.{1,4}/g)?.join('-') || value;
+                    
+                    if (formattedValue.length > 19) {
+                        formattedValue = formattedValue.substring(0, 19);
+                    }
+                    
+                    e.target.value = formattedValue;
+                });
+
+                // Handle form submission
+                document.getElementById('licenseForm').addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    this.validateLicense();
+                });
+
+                // Handle page visibility change
+                document.addEventListener('visibilitychange', () => {
+                    if (!document.hidden && this.isLicenseValid) {
+                        this.checkLicenseStatus();
+                    }
+                });
+            }
+
+            async checkInitialLicense() {
+                try {
+                    const hasValidCache = await this.licenseClient.checkLocalLicense();
+                    
+                    if (hasValidCache) {
+                        this.isLicenseValid = true;
+                        this.showProtectedContent();
+                        this.startPeriodicValidation();
+                    } else {
+                        this.showActivationForm();
+                    }
+                } catch (error) {
+                    console.error('Initial license check failed:', error);
+                    this.showActivationForm();
+                }
+            }
+
+            async validateLicense() {
+                const activationCode = document.getElementById('activationCode').value;
+                const activateBtn = document.getElementById('activateBtn');
+                const loading = document.getElementById('loading');
+
+                if (!activationCode || activationCode.length < 19) {
+                    this.showError('Please enter a valid activation code');
+                    return;
+                }
+
+                // Show loading state
+                activateBtn.disabled = true;
+                loading.style.display = 'block';
+                this.hideAlerts();
+
+                try {
+                    const isValid = await this.licenseClient.validateLicense(activationCode);
+
+                    if (isValid) {
+                        this.licenseClient.cacheLicense(activationCode);
+                        this.isLicenseValid = true;
+                        this.showSuccess('License activated successfully!');
+                        
+                        setTimeout(() => {
+                            this.showProtectedContent();
+                            this.startPeriodicValidation();
+                        }, 1500);
+                    } else {
+                        this.showError('Invalid activation code. Please check your code and try again.');
+                    }
+                } catch (error) {
+                    this.showError('License validation failed: ' + error.message);
+                } finally {
+                    activateBtn.disabled = false;
+                    loading.style.display = 'none';
+                }
+            }
+
+            async checkLicenseStatus() {
+                try {
+                    const isValid = await this.licenseClient.checkLocalLicense();
+                    
+                    if (!isValid && this.isLicenseValid) {
+                        this.isLicenseValid = false;
+                        this.showActivationForm();
+                        this.showWarning('Your license has expired. Please renew to continue using the application.');
+                    }
+                } catch (error) {
+                    console.error('License status check failed:', error);
+                }
+            }
+
+            startPeriodicValidation() {
+                // Check license every 10 minutes
+                this.validationInterval = setInterval(() => {
+                    this.checkLicenseStatus();
+                }, 10 * 60 * 1000);
+            }
+
+            showProtectedContent() {
+                document.getElementById('activationForm').style.display = 'none';
+                document.getElementById('protectedContent').style.display = 'block';
+                
+                const statusElement = document.getElementById('licenseStatus');
+                statusElement.textContent = 'License Valid';
+                statusElement.className = 'license-status valid';
+            }
+
+            showActivationForm() {
+                document.getElementById('activationForm').style.display = 'block';
+                document.getElementById('protectedContent').style.display = 'none';
+                
+                const statusElement = document.getElementById('licenseStatus');
+                statusElement.textContent = 'License Required';
+                statusElement.className = 'license-status invalid';
+                
+                if (this.validationInterval) {
+                    clearInterval(this.validationInterval);
+                    this.validationInterval = null;
+                }
+            }
+
+            showError(message) {
+                const errorAlert = document.getElementById('errorAlert');
+                errorAlert.textContent = message;
+                errorAlert.style.display = 'block';
+                
+                document.getElementById('successAlert').style.display = 'none';
+            }
+
+            showSuccess(message) {
+                const successAlert = document.getElementById('successAlert');
+                successAlert.textContent = message;
+                successAlert.style.display = 'block';
+                
+                document.getElementById('errorAlert').style.display = 'none';
+            }
+
+            showWarning(message) {
+                // Create warning alert if it doesn't exist
+                let warningAlert = document.getElementById('warningAlert');
+                if (!warningAlert) {
+                    warningAlert = document.createElement('div');
+                    warningAlert.id = 'warningAlert';
+                    warningAlert.className = 'alert warning';
+                    document.querySelector('.container').insertBefore(warningAlert, document.querySelector('.container').firstChild);
+                }
+                
+                warningAlert.textContent = message;
+                warningAlert.style.display = 'block';
+                
+                // Auto-hide after 10 seconds
+                setTimeout(() => {
+                    warningAlert.style.display = 'none';
+                }, 10000);
+            }
+
+            hideAlerts() {
+                document.getElementById('errorAlert').style.display = 'none';
+                document.getElementById('successAlert').style.display = 'none';
+            }
+
+            delay(ms) {
+                return new Promise(resolve => setTimeout(resolve, ms));
+            }
+        }
+
+        // Initialize the protected web application
+        document.addEventListener('DOMContentLoaded', () => {
+            new ProtectedWebApp();
+        });
+    </script>
+</body>
+</html>

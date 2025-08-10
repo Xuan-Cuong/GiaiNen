@@ -1,0 +1,52 @@
+{
+  "name": "content-licensing-system",
+  "version": "1.0.0",
+  "description": "Complete content licensing and protection system",
+  "private": true,
+  "workspaces": [
+    "server",
+    "client",
+    "shared",
+    "integration-tests"
+  ],
+  "scripts": {
+    "setup": "bash scripts/setup.sh",
+    "setup:windows": "powershell -ExecutionPolicy Bypass -File scripts/setup.ps1",
+    "setup:database": "bash scripts/setup-database.sh",
+    "setup:database:windows": "powershell -ExecutionPolicy Bypass -File scripts/setup-database.ps1",
+    "install:all": "npm install && npm run install:shared && npm run install:server && npm run install:client",
+    "install:shared": "cd shared && npm install",
+    "install:server": "cd server && npm install",
+    "install:client": "cd client && npm install",
+    "build": "npm run build:shared && npm run build:server && npm run build:client",
+    "build:shared": "cd shared && npm run build",
+    "build:server": "cd server && npm run build",
+    "build:client": "cd client && npm run build",
+    "start": "npm run start:server",
+    "start:server": "cd server && npm start",
+    "dev": "npm run dev:server",
+    "dev:server": "cd server && npm run dev",
+    "test": "npm run test:shared && npm run test:server && npm run test:client",
+    "test:shared": "cd shared && npm test",
+    "test:server": "cd server && npm test",
+    "test:client": "cd client && npm test",
+    "migrate": "cd server && npm run migrate",
+    "migrate:status": "cd server && npm run migrate:status",
+    "test:db": "node scripts/test-neon-connection.js",
+    "docker:build": "docker-compose build",
+    "docker:up": "docker-compose up -d",
+    "docker:down": "docker-compose down",
+    "docker:logs": "docker-compose logs -f",
+    "deploy": "bash scripts/deploy.sh",
+    "deploy:windows": "powershell -ExecutionPolicy Bypass -File scripts/deploy.ps1",
+    "git:setup": "bash scripts/git-setup.sh",
+    "git:setup:windows": "powershell -ExecutionPolicy Bypass -File scripts/git-setup.ps1"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.0"
+  },
+  "engines": {
+    "node": ">=16.0.0",
+    "npm": ">=8.0.0"
+  }
+}

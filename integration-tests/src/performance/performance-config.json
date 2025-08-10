@@ -1,0 +1,50 @@
+{
+  "loadTest": {
+    "baseUrl": "http://localhost:3000",
+    "concurrency": {
+      "low": 10,
+      "medium": 50,
+      "high": 100
+    },
+    "duration": {
+      "short": 30000,
+      "medium": 60000,
+      "long": 120000
+    },
+    "thresholds": {
+      "responseTime": {
+        "p95": 500,
+        "p99": 1000
+      },
+      "errorRate": 0.01,
+      "throughput": {
+        "min": 100
+      }
+    }
+  },
+  "contentProtection": {
+    "testFiles": {
+      "small": 1024,
+      "medium": 1048576,
+      "large": 10485760
+    },
+    "performanceThresholds": {
+      "encryptionOverhead": 0.1,
+      "decryptionOverhead": 0.1,
+      "memoryOverhead": 0.2
+    }
+  },
+  "caching": {
+    "testScenarios": [
+      "cold_cache",
+      "warm_cache",
+      "cache_miss",
+      "cache_invalidation"
+    ],
+    "cacheTypes": [
+      "license_validation",
+      "activation_codes",
+      "user_sessions"
+    ]
+  }
+}
